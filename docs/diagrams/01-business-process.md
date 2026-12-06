@@ -15,6 +15,7 @@ flowchart TD
   VER --> MATCH{"digest matches?"}
   MATCH -->|yes| OK["verified (JSON: expected_hash, matches, source_path)"]
   MATCH -->|no| BAD["mismatch (exit code 1)"]
+  VER -.->|"opt-in --onchain: eth_call getRecord(digest) via RPC; test files only"| GET
   SOL["contracts/NotaryRegistry.sol"] --> COMP["npm run compile: solc 0.8.30 (scripts/compile-contract.mjs)"]
   COMP --> EVM["tests: in-memory EVM (@ethereumjs/evm)"]
   EVM --> NOT["notarize(bytes32): reject zero / duplicate, store submitter + timestamp, emit event"]
@@ -23,9 +24,9 @@ flowchart TD
   GATE["legal / privacy gate: blocked pending review"] -.->|"no testnet deploy"| NET["EVM testnet (not deployed)"]
 ```
 
-Sources: `scripts/hash-document.mjs`, `scripts/verify-document.mjs`, `scripts/compile-contract.mjs`, `src/document-hash.mjs`, `contracts/NotaryRegistry.sol`, `tests/notary-registry-evm.test.mjs`, `.github/workflows/ci.yml`, `README.md`, `docs/LEGAL-PRIVACY-GATE.md`
+Sources: `scripts/hash-document.mjs`, `scripts/verify-document.mjs`, `scripts/compile-contract.mjs`, `src/document-hash.mjs`, `src/onchain-record.mjs`, `contracts/NotaryRegistry.sol`, `tests/notary-registry-evm.test.mjs`, `tests/onchain-verify.test.mjs`, `.github/workflows/ci.yml`, `README.md`, `docs/LEGAL-PRIVACY-GATE.md`
 
-ข้อเท็จจริงจากโค้ด: ไม่มี script deploy, wallet, RPC, API, database หรือ frontend ใน repo; `verify` เทียบ digest บนเครื่องเท่านั้น ไม่ได้อ่าน `getRecord` จาก chain
+ข้อเท็จจริงจากโค้ด: ไม่มี script deploy, wallet, API, database หรือ frontend ใน repo; `verify` เทียบ digest บนเครื่องเป็นค่าเริ่มต้น และอ่าน `getRecord` จาก chain ผ่าน RPC ก็ต่อเมื่อสั่ง `--onchain` (ใช้กับไฟล์ทดสอบเท่านั้น, G4)
 
 JSON ที่ `hash` และ `verify` พิมพ์ออกมามี `source_path` เป็นพาธเต็มของไฟล์ (อาจมีชื่อผู้ใช้และชื่อไฟล์): `contents_persisted: false` หมายถึงไม่เก็บเนื้อหา ไม่ได้หมายถึงไม่เปิดเผย metadata ก่อนแนบ JSON เป็นหลักฐานต้องตัดหรือปิด `source_path`
 
@@ -60,7 +61,7 @@ Sources: `PRODUCT.md` §Exit evidence for the next gate, `docs/ARCHITECTURE-DECI
 | G1 | ไม่มีความเห็นจากผู้เชี่ยวชาญด้านกฎหมาย / privacy → written preliminary opinion, PIA/DPIA, นโยบายข้อมูลสาธารณะ, terms | blocked | owner | `docs/LEGAL-PRIVACY-GATE.md` §Pre-testnet acceptance gate (Decision: blocked pending review) |
 | G2 | ยังไม่เลือก network, wallet, RPC และงบ gas → owner อนุมัติ testnet network และ gas ceiling | blocked | owner | `docs/ARCHITECTURE-DECISION.md` §Explicit non-decisions; gate row Network budget |
 | G3 | ไม่มี deploy และ testnet transaction → contract บน testnet + reviewed transaction (deploy ไม่อัตโนมัติจนกว่า gate ผ่าน) | blocked | claude | `README.md` §Testnet boundary; `PRODUCT.md` §Exit evidence |
-| G4 | `verify` เทียบ digest บนเครื่องเท่านั้น → เพิ่ม flag `--onchain` (opt-in) ที่ตรวจกับ `getRecord` บน chain; ค่าเริ่มต้นยังตรวจบนเครื่อง; `--onchain` ส่ง digest ไปให้ผู้ให้บริการ RPC จึงใช้กับไฟล์ทดสอบเท่านั้นจนกว่า owner อนุมัติ RPC สำหรับไฟล์ลูกค้า (owner ตัดสิน 2026-11-28: เพิ่ม) | todo | claude | `scripts/verify-document.mjs`; `PRODUCT.md` §Demo promise |
+| G4 | `verify` เทียบ digest บนเครื่องเท่านั้น → เพิ่ม flag `--onchain` (opt-in) ที่ตรวจกับ `getRecord` บน chain; ค่าเริ่มต้นยังตรวจบนเครื่อง; `--onchain` ส่ง digest ไปให้ผู้ให้บริการ RPC จึงใช้กับไฟล์ทดสอบเท่านั้นจนกว่า owner อนุมัติ RPC สำหรับไฟล์ลูกค้า (owner ตัดสิน 2026-11-28: เพิ่ม) | done | claude | `scripts/verify-document.mjs`; `src/onchain-record.mjs`; `tests/onchain-verify.test.mjs`; `README.md` §Optional on-chain check (2026-12-06) |
 | G5 | discovery interview 0 จาก 20 → 10 SME + 10 freelancer / agency พร้อมผลสรุปแบบ aggregate | todo | owner | `docs/INTERVIEW-EVIDENCE-REGISTER.md` (Interviews completed 0); `docs/DISCOVERY-PLAN.md` |
 | G6 | ไม่มี pilot candidate / pilot user → อย่างน้อย 3 pilot candidates ก่อนตัดสินใจ, แล้ว 3–5 manual pilot users ตรวจ sample hash บน testnet หลัง recommendation = proceed | todo | owner | `docs/DISCOVERY-PLAN.md` §Exit criteria; `PRODUCT.md` §Exit evidence |
 | G7 | การตัดสินใจ proceed / narrow / pivot / stop ยังรอหลักฐาน → owner บันทึก recommendation ก่อนรับผู้ใช้เข้า testnet; owner ตัดสิน 2026-11-28: ยังไม่ตัดสินจนกว่าจะมีหลักฐานจากผู้ใช้; ทบทวน 2026-12-31 | decide | owner | `docs/DISCOVERY-PLAN.md` (Decision: pending evidence) |

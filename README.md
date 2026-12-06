@@ -30,6 +30,29 @@ npm run verify -- ./path/to/document.pdf 0x<sha256-digest>
 The hash and verify commands emit metadata and a `0x`-prefixed SHA-256 digest.
 They do not copy the document or persist its contents.
 
+### Optional on-chain check (`--onchain`)
+
+```bash
+# Put the RPC URL in the environment (from your secret store): npm prints its command line,
+# so a keyed URL passed as --rpc-url would land in terminal or CI logs.
+export PROVENCHAIN_RPC_URL=<https-rpc-url>
+export PROVENCHAIN_CONTRACT=0x<NotaryRegistry-address>
+npm run verify -- ./test-fixture.txt 0x<sha256-digest> --onchain
+```
+
+`--onchain` also calls `getRecord(digest)` on the NotaryRegistry contract through
+a read-only `eth_call` and adds an `onchain` block (`notarized`, `submitter`,
+`timestamp`) to the JSON. It exits 1 unless the local digest matches **and** the
+digest is notarized. When the local digest does not match it stops there and
+sends nothing (`onchain.skipped`). `--rpc-url` and `--contract` override the
+environment; an explicitly empty value is an error. The RPC URL is never
+printed; URLs with a username or password and RPC redirects are refused.
+
+The default `verify` stays local and contacts no network. `--onchain` sends the
+document digest (not the document) to the RPC provider, which can log it with
+your IP address. **Use it with test files only** until the owner approves an RPC
+provider for customer files (Gap G4, owner decision 2026-11-28).
+
 ## Contract
 
 [`contracts/NotaryRegistry.sol`](contracts/NotaryRegistry.sol) stores only:
