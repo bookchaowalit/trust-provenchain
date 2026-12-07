@@ -9,9 +9,9 @@ import solc from 'solc';
  * @typedef {{ severity: 'error' | 'warning' | 'info', formattedMessage: string }} CompilerError
  * @typedef {{
  *   errors?: CompilerError[],
- *   contracts?: Record<string, Record<string, { abi?: AbiItem[], evm?: { bytecode?: { object?: string } } }>>
+ *   contracts?: Record<string, Record<string, { abi?: AbiItem[], evm?: { bytecode?: { object?: string }, deployedBytecode?: { object?: string } } }>>
  * }} CompilerOutput
- * @typedef {{ contractName: string, compiler: string, abi: AbiItem[], bytecode: string }} ContractArtifact
+ * @typedef {{ contractName: string, compiler: string, abi: AbiItem[], bytecode: string, deployedBytecode: string, warnings: string[] }} ContractArtifact
  */
 
 /**
@@ -27,7 +27,7 @@ export async function compileContract({ writeArtifact = true } = {}) {
     sources: { 'NotaryRegistry.sol': { content: source } },
     settings: {
       optimizer: { enabled: true, runs: 200 },
-      outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } },
+      outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
     },
   };
 
@@ -39,7 +39,7 @@ export async function compileContract({ writeArtifact = true } = {}) {
   }
 
   const artifact = output.contracts?.['NotaryRegistry.sol']?.NotaryRegistry;
-  if (!artifact?.abi || !artifact.evm?.bytecode?.object) {
+  if (!artifact?.abi || !artifact.evm?.bytecode?.object || !artifact.evm.deployedBytecode?.object) {
     throw new Error('NotaryRegistry artifact was not produced');
   }
 
@@ -48,6 +48,10 @@ export async function compileContract({ writeArtifact = true } = {}) {
     compiler: solc.version(),
     abi: artifact.abi,
     bytecode: `0x${artifact.evm.bytecode.object}`,
+    deployedBytecode: `0x${artifact.evm.deployedBytecode.object}`,
+    warnings: (output.errors ?? [])
+      .filter((item) => item.severity === 'warning')
+      .map((item) => item.formattedMessage),
   };
 
   if (writeArtifact) {

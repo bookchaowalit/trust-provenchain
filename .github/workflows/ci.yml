@@ -18,7 +18,8 @@ concurrency:
 jobs:
   provenchain:
     # `npm test` runs node --test: document hashing, a solc compile of NotaryRegistry.sol and
-    # behaviour tests of the compiled contract in an in-process EVM (no network).
+    # behaviour and seeded property tests of the compiled contract in an in-process EVM (no network),
+    # and the review gate (ABI, opcodes, runtime hash against docs/CONTRACT-REVIEW.md).
     # `npm run typecheck` runs tsc --noEmit with strict checkJs over src/, scripts/ and tests/.
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@87dc5e1c7e0416886a6371d5a101bb2ccba38edd # v1.1.1
     with:
@@ -26,6 +27,26 @@ jobs:
       lint-command: "" # follow-up: no linter configured yet (plain ESM .mjs); adopt Biome separately
       typecheck-command: auto # npm run typecheck
       require-tests: true
+
+  slither:
+    # Static analysis of contracts/NotaryRegistry.sol (G8). Fails on any finding Slither reports;
+    # accepted findings are suppressed inline with a reason (docs/CONTRACT-REVIEW.md §Slither triage).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Slither and solc 0.8.30
+        run: |
+          python3 -m venv "$RUNNER_TEMP/slither"
+          "$RUNNER_TEMP/slither/bin/pip" install --quiet slither-analyzer==0.11.6 solc-select==1.2.0
+          echo "$RUNNER_TEMP/slither/bin" >> "$GITHUB_PATH"
+      - name: Slither
+        run: |
+          solc-select install 0.8.30
+          solc-select use 0.8.30
+          slither contracts/NotaryRegistry.sol --config-file slither.config.json --compile-force-framework solc
 
   security:
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity 0.8.30;
 
 /// @title NotaryRegistry
 /// @notice Records the existence of a document hash without storing document contents.
@@ -25,6 +25,8 @@ contract NotaryRegistry {
     /// @param documentHash SHA-256 digest represented as bytes32.
     function notarize(bytes32 documentHash) external {
         if (documentHash == bytes32(0)) revert EmptyDocumentHash();
+        // A stored timestamp marks an existing record; it is never compared with the clock.
+        // slither-disable-next-line timestamp
         if (records[documentHash].timestamp != 0) {
             revert AlreadyNotarized(documentHash);
         }
@@ -45,6 +47,7 @@ contract NotaryRegistry {
         returns (address submitter, uint64 timestamp, bool notarized)
     {
         Record memory record = records[documentHash];
+        // slither-disable-next-line timestamp
         return (record.submitter, record.timestamp, record.timestamp != 0);
     }
 }

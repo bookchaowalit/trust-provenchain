@@ -20,11 +20,12 @@ flowchart TD
   COMP --> EVM["tests: in-memory EVM (@ethereumjs/evm)"]
   EVM --> NOT["notarize(bytes32): reject zero / duplicate, store submitter + timestamp, emit event"]
   NOT --> GET["getRecord(bytes32): submitter, timestamp, notarized"]
-  CI["ci.yml: shared ci-node + security"] --> EVM
+  CI["ci.yml: shared ci-node + security, Slither"] --> EVM
+  EVM --> REV["review gate: exact ABI, no external call / create / selfdestruct opcodes, runtime hash = docs/CONTRACT-REVIEW.md"]
   GATE["legal / privacy gate: blocked pending review"] -.->|"no testnet deploy"| NET["EVM testnet (not deployed)"]
 ```
 
-Sources: `scripts/hash-document.mjs`, `scripts/verify-document.mjs`, `scripts/compile-contract.mjs`, `src/document-hash.mjs`, `src/onchain-record.mjs`, `contracts/NotaryRegistry.sol`, `tests/notary-registry-evm.test.mjs`, `tests/onchain-verify.test.mjs`, `.github/workflows/ci.yml`, `README.md`, `docs/LEGAL-PRIVACY-GATE.md`
+Sources: `scripts/hash-document.mjs`, `scripts/verify-document.mjs`, `scripts/compile-contract.mjs`, `src/document-hash.mjs`, `src/onchain-record.mjs`, `contracts/NotaryRegistry.sol`, `tests/notary-registry-evm.test.mjs`, `tests/notary-registry-property.test.mjs`, `tests/contract-review.test.mjs`, `docs/CONTRACT-REVIEW.md`, `tests/onchain-verify.test.mjs`, `.github/workflows/ci.yml`, `README.md`, `docs/LEGAL-PRIVACY-GATE.md`
 
 ข้อเท็จจริงจากโค้ด: ไม่มี script deploy, wallet, API, database หรือ frontend ใน repo; `verify` เทียบ digest บนเครื่องเป็นค่าเริ่มต้น และอ่าน `getRecord` จาก chain ผ่าน RPC ก็ต่อเมื่อสั่ง `--onchain` (ใช้กับไฟล์ทดสอบเท่านั้น, G4)
 
@@ -65,7 +66,7 @@ Sources: `PRODUCT.md` §Exit evidence for the next gate, `docs/ARCHITECTURE-DECI
 | G5 | discovery interview 0 จาก 20 → 10 SME + 10 freelancer / agency พร้อมผลสรุปแบบ aggregate | todo | owner | `docs/INTERVIEW-EVIDENCE-REGISTER.md` (Interviews completed 0); `docs/DISCOVERY-PLAN.md` |
 | G6 | ไม่มี pilot candidate / pilot user → อย่างน้อย 3 pilot candidates ก่อนตัดสินใจ, แล้ว 3–5 manual pilot users ตรวจ sample hash บน testnet หลัง recommendation = proceed | todo | owner | `docs/DISCOVERY-PLAN.md` §Exit criteria; `PRODUCT.md` §Exit evidence |
 | G7 | การตัดสินใจ proceed / narrow / pivot / stop ยังรอหลักฐาน → owner บันทึก recommendation ก่อนรับผู้ใช้เข้า testnet; owner ตัดสิน 2026-11-28: ยังไม่ตัดสินจนกว่าจะมีหลักฐานจากผู้ใช้; ทบทวน 2026-12-31 | decide | owner | `docs/DISCOVERY-PLAN.md` (Decision: pending evidence) |
-| G8 | มีแค่ EVM behaviour tests → fuzz / property tests สำหรับ `bytes32` ที่ไม่เป็นศูนย์, Solidity static analyzer, ทบทวน bytecode / ABI เทียบ source ก่อน deploy | todo | claude | `docs/TEST-STRATEGY.md` §Required before testnet; `tests/` (ไม่มี fuzz / static analysis) |
+| G8 | มีแค่ EVM behaviour tests → fuzz / property tests สำหรับ `bytes32` ที่ไม่เป็นศูนย์, Solidity static analyzer, ทบทวน bytecode / ABI เทียบ source ก่อน deploy → ทำแล้ว 2026-12-07: property tests (34 ค่าขอบ + 200 ค่าจาก seed), Slither ใน CI (แก้ pragma เป็น `0.8.30`, timestamp เป็น existence flag จึงยอมรับพร้อมเหตุผล), review gate ตรวจ ABI / opcode / hash ของ runtime code เทียบ `docs/CONTRACT-REVIEW.md` | done | claude | `docs/CONTRACT-REVIEW.md`; `tests/notary-registry-property.test.mjs`; `tests/contract-review.test.mjs`; `.github/workflows/ci.yml` job `slither` |
 | G9 | To-Be ให้ deploy หลังอนุมัติ network, wallet, RPC, gas แต่ยังขาดการอนุมัติการเผยแพร่ผ่าน explorer และการเก็บ artifacts → เพิ่มขั้นนี้ (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | todo | claude | `docs/SECURITY-AND-PRIVACY.md:28-33` |
 | G10 | ทาง `proceed` เปิดเมื่อสัมภาษณ์ครบ 20 คนและมีผู้สมัคร pilot 3 คน โดยไม่ตรวจเกณฑ์ปิด discovery ข้ออื่น → เพิ่มการตรวจเกณฑ์ครบ (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | todo | claude | `docs/INTERVIEW-EVIDENCE-REGISTER.md:78-86` |
 | G11 | บันทึกหลักฐานจบก่อนเรียก `getRecord` และไปถึง pilot ได้แม้ได้ `notarized: false` → บันทึกผลตรวจบน testnet และต้องผ่านก่อน pilot (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | todo | claude | `docs/TEST-STRATEGY.md:36-38` |
