@@ -38,8 +38,11 @@ files). CI runs lint (none yet), typecheck and tests through the shared
   (`docs/CONTRACT-REVIEW.md`); `tests/contract-review.test.mjs` fails if the
   contract changes without a new review.
 - Execute one bounded testnet transaction with a sample non-sensitive fixture.
+- Read the record back with `npm run verify -- <fixture> <digest> --onchain`: it
+  must report `notarized: true`, the deployer wallet as submitter and the
+  transaction's block time. Any other result stops the work before a pilot.
 - Record transaction hash, chain ID, contract address, compiler version, and
-  verification result without recording the fixture contents.
+  that `getRecord` result without recording the fixture contents.
 
 ## Required before production
 
